@@ -12,7 +12,12 @@
     <div class="side-panel-content">
       <p><strong>CIDR:</strong> {{ network.cidr }}</p>
 
-      <h3 class="mt-8 text-xl underline mb-4">Devices</h3>
+      <h3
+        v-if="network.devices?.length"
+        class="mt-8 text-xl underline mb-4"
+      >
+        Devices
+      </h3>
       <ul>
         <li
           v-for="device of network.devices"
@@ -54,11 +59,8 @@
             </span>
           </div>
 
-          <div>
-            <div class="font-bold w-96 inline">{{ device.ip }}</div>
-            —
-            {{ device.name }}
-          </div>
+          <div class="font-bold w-36 shrink-0">{{ device.ip }}</div>
+          <div>{{ device.name }}</div>
         </li>
       </ul>
     </div>

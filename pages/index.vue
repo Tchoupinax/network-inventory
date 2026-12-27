@@ -1,27 +1,24 @@
 <template>
   <div class="flex-col">
-    <div class="flex justify-end items-end mr-16 mt-4">
-      <button
-        class="hover:bg-orange-200 text-gray-800 font-bold py-2 px-4 rounded-l"
-        :class="{
-          'bg-orange-300': mode === 'Networks',
-          'bg-gray-300 ': mode === 'Devices',
-        }"
-        @click="mode = 'Networks'"
+    <!-- Above the full screen map, and as wide as its list -->
+    <nav
+      class="relative z-10 grid grid-cols-3 gap-1 w-72 h-10 p-1 mt-4 mr-4 ml-auto bg-white rounded-xl shadow-md select-none"
+      aria-label="Views"
+    >
+      <NuxtLink
+        v-for="(path, name) in tabs"
+        :key="name"
+        class="flex justify-center items-center text-sm font-semibold rounded-lg transition-colors"
+        :class="
+          mode === name
+            ? 'bg-orange-300 text-slate-900'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        "
+        :to="{ path, query: $route.query }"
       >
-        Networks
-      </button>
-      <button
-        class="hover:bg-orange-200 text-gray-800 font-bold py-2 px-4 rounded-r"
-        :class="{
-          'bg-orange-300': mode === 'Devices',
-          'bg-gray-300 ': mode === 'Networks',
-        }"
-        @click="mode = 'Devices'"
-      >
-        Devices
-      </button>
-    </div>
+        {{ name }}
+      </NuxtLink>
+    </nav>
 
     <div class="w-full flex justify-center mt-4">
       <div
@@ -57,22 +54,26 @@
         />
       </div>
 
-      <div v-if="mode === 'Devices'" class="w-full mx-32">
-        <Table
-          :headers="['', 'Name', 'Ip', 'Mac Address']"
-          :rows="
-            networks
-              .map((n) =>
-                n.devices?.map((d) => {
-                  d.color = n.color;
-                  return d;
-                })
-              )
-              .filter((d) => d)
-              .flat()
-          "
+      <div v-if="mode === 'Devices'" class="w-full max-w-7xl px-4 mb-8">
+        <input
+          v-model="search"
+          type="search"
+          aria-label="Find a device by name, IP, MAC or network"
+          placeholder="Find a device by name, IP, MAC or network"
+          class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg shadow-sm"
         />
+        <p class="my-3 text-sm text-gray-600" role="status">
+          {{ countDevices(foundNetworks) }} of
+          {{ countDevices(networks) }} devices
+        </p>
+        <DeviceList
+          v-if="foundNetworks.length > 0"
+          :networks="foundNetworks"
+        />
+        <p v-else class="mt-8 text-center text-gray-600">No device found</p>
       </div>
+
+      <NetworkMap v-if="mode === 'Map'" :networks="networks" />
 
       <SidePanel
         v-if="selectedNetwork"
@@ -86,28 +87,49 @@
 
 <script lang="ts">
 import { checkConflicts } from "../functions/check-conflicts";
+import { findDevices } from "../functions/find-devices";
 import { isPrivateCIDR } from "../functions/is-private-network";
 import type { Network } from "~/types/network";
 
+const tabs = { Networks: "/", Devices: "/devices", Map: "/map" };
+
 type Store = {
-  mode: "Networks" | "Devices";
   badNetwork: Network | null;
   selectedNetwork: Network | null;
   detailsOpened: boolean;
   networks: Array<Network>;
   conflicts: Array<{ networkA: string; networkB: string }>;
+  search: string;
 };
 
 export default {
-  data(): Store {
+  data(): Store & { tabs: typeof tabs } {
     return {
+      tabs,
       badNetwork: null,
       detailsOpened: false,
       networks: [],
       selectedNetwork: null,
       conflicts: [],
-      mode: "Networks",
+      search: String(this.$route.query.search ?? ""),
     };
+  },
+  computed: {
+    mode(): keyof typeof tabs {
+      const { view } = this.$route.params;
+      return view === "map" ? "Map" : view ? "Devices" : "Networks";
+    },
+    foundNetworks() {
+      return findDevices(this.networks, this.search);
+    },
+  },
+  watch: {
+    // In the URL, so that a refresh keeps it
+    search(search: string) {
+      this.$router.replace({
+        query: { ...this.$route.query, search: search || undefined },
+      });
+    },
   },
   mounted() {
     const $route = useRoute();
@@ -137,6 +159,9 @@ export default {
     }
   },
   methods: {
+    countDevices(networks: Array<Network>) {
+      return networks.flatMap(network => network.devices ?? []).length;
+    },
     async fetchData() {
       const data = await $fetch("/api/");
       this.networks = data;
@@ -160,6 +185,11 @@ export default {
     },
   },
 };
+</script>
+
+<script setup lang="ts">
+// Same key for every view: switching view must not remount the page
+definePageMeta({ path: "/:view(devices|map)?", key: "inventory" });
 </script>
 
 <style>

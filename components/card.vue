@@ -1,5 +1,5 @@
 <template>
-  <div class="network-card">
+  <div class="network-card flex flex-col">
     <div
       class="network-header relative flex justify-center items-center"
       :style="`background-color: ${network.color};`"
@@ -21,7 +21,7 @@
       </span>
     </div>
 
-    <div class="network-details">
+    <div class="network-details grow">
       <div class="details-grid">
         <div class="details-item">
           <span class="label"> CIDR: </span>
@@ -39,17 +39,13 @@
           <span class="label">Broadcast:</span>
           <span class="value">{{ details.broadcast }}</span>
         </div>
-        <div class="details-item">
-          <span
-            class="label"
-            :class="{ 'text-blue-600 text-bold underline': network.vlan }"
-            >VLAN:</span
-          >
-          <span class="value">{{ network.vlan ?? "N/A" }}</span>
+        <div v-if="network.vlan" class="details-item">
+          <span class="label text-blue-600 text-bold underline">VLAN:</span>
+          <span class="value">{{ network.vlan }}</span>
         </div>
       </div>
 
-      <div class="network-footer">
+      <div class="network-footer mt-auto">
         <span class="badge" :style="`background-color: ${network.color};`">{{
           details.firstIP
         }}</span>

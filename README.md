@@ -14,9 +14,17 @@ type Network = {
   name: string;
   cidr: string; // "10.10.10.10/16" — https://cidr.xyz
   color: string;
-  devices?: Array<{ name: string; ip: string }>;
+  devices?: Array<{
+    name: string;
+    ip: string;
+    mac?: string;
+    icon?: string; // image URL, or "/icons/kodi.svg" for public/icons/kodi.svg
+  }>;
+  vlan?: string;
 };
 ```
+
+Find icons on [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Git ignores `public/icons`, like `local.json`.
 
 ## Alternatives
 
